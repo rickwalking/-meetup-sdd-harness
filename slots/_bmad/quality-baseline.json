@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "tools": {
+    "eslint-quality": {
+      "contract": {
+        "command": [
+          "node_modules/.bin/eslint",
+          "--config",
+          "{config}",
+          "--format",
+          "json",
+          "--output-file",
+          "{out}",
+          "{src}"
+        ],
+        "config_owner": "eslint.quality.config.js",
+        "direction": "lower-is-better",
+        "measures": "quality_lint_problems",
+        "measures_extensions": [".js", ".jsx", ".ts", ".tsx"],
+        "metric_extract": "$[*].errorCount|sum",
+        "metric_kind": "count",
+        "never_regress": false,
+        "output": "file",
+        "output_file": null
+      },
+      "measured_at": "2026-08-13T02:30:09+0000",
+      "metric_value": 0.0,
+      "scope": {
+        "config_hash": "8519e061032e444cd895392948302a763ba38dda2bc291d316fcfade337fe95b",
+        "file_list": [
+          "src/app.js",
+          "src/db/repository.js",
+          "src/index.js",
+          "src/routes/bookings.js",
+          "src/validation/schemas.js"
+        ],
+        "file_list_hash": "5f6e8f01ce72f137e4b80c5dec8e21141278c744884134d5052d0b8d34adbd42",
+        "files": 5,
+        "git_commit": "0e6b2fe2c2603926e8e7a68a3154f49a26a4f199",
+        "lines": 118,
+        "tool_version": "10.8.1",
+        "watermark_files": 5
+      }
+    },
+    "jscpd": {
+      "contract": {
+        "command": [
+          "node_modules/.bin/jscpd",
+          "--silent",
+          "--reporters",
+          "json",
+          "--output",
+          "{out}",
+          "{src}"
+        ],
+        "config_owner": ".jscpd.json",
+        "direction": "lower-is-better",
+        "measures": "duplication_pct",
+        "measures_extensions": [".js", ".jsx", ".ts", ".tsx"],
+        "metric_extract": "$.statistics.total.percentage",
+        "metric_kind": "percentage",
+        "never_regress": false,
+        "output": "directory",
+        "output_file": "jscpd-report.json"
+      },
+      "measured_at": "2026-08-13T02:29:50+0000",
+      "metric_value": 0.0,
+      "scope": {
+        "config_hash": "1cb9ab267c9336df073d675e17e053d4a74beacab71d9ea12872900e6519053a",
+        "file_list": [
+          "src/app.js",
+          "src/db/repository.js",
+          "src/index.js",
+          "src/routes/bookings.js",
+          "src/validation/schemas.js"
+        ],
+        "file_list_hash": "5f6e8f01ce72f137e4b80c5dec8e21141278c744884134d5052d0b8d34adbd42",
+        "files": 5,
+        "git_commit": "0e6b2fe2c2603926e8e7a68a3154f49a26a4f199",
+        "lines": 118,
+        "tool_version": "5.0.14",
+        "watermark_files": 5
+      }
+    },
+    "knip": {
+      "contract": {
+        "command": ["node_modules/.bin/knip", "--reporter", "json", "--no-exit-code"],
+        "config_owner": "knip.json",
+        "direction": "lower-is-better",
+        "measures": "dead_code_files",
+        "measures_extensions": [".js", ".jsx", ".ts", ".tsx"],
+        "metric_extract": "$.issues[*].files|count",
+        "metric_kind": "count",
+        "never_regress": false,
+        "output": "stdout",
+        "output_file": null
+      },
+      "measured_at": "2026-08-13T02:30:08+0000",
+      "metric_value": 0.0,
+      "scope": {
+        "config_hash": "d0adb64bd3b2c6b495244db1d1f71a4fba83f0e1bc4e461b5a9c4497cff8fd3a",
+        "file_list": [
+          "src/app.js",
+          "src/db/repository.js",
+          "src/index.js",
+          "src/routes/bookings.js",
+          "src/validation/schemas.js"
+        ],
+        "file_list_hash": "5f6e8f01ce72f137e4b80c5dec8e21141278c744884134d5052d0b8d34adbd42",
+        "files": 5,
+        "git_commit": "0e6b2fe2c2603926e8e7a68a3154f49a26a4f199",
+        "lines": 118,
+        "tool_version": "6.32.2",
+        "watermark_files": 5
+      }
+    },
+    "stryker": {
+      "contract": {
+        "command": ["harness/scripts/bin/stryker-measure", "{out}"],
+        "config_owner": "stryker.config.json",
+        "direction": "higher-is-better",
+        "measures": "mutation_score",
+        "measures_extensions": [".js", ".jsx", ".ts", ".tsx"],
+        "metric_extract": "$.metrics.mutationScore",
+        "metric_kind": "score",
+        "never_regress": true,
+        "output": "file",
+        "output_file": null
+      },
+      "measured_at": "2026-08-13T02:30:09+0000",
+      "metric_value": 82.98,
+      "scope": {
+        "config_hash": "56dc3513198e1a5f38399ee17cfad6ac452145301d9e5065840ba5f77087ad7e",
+        "file_list": [
+          "src/app.js",
+          "src/db/repository.js",
+          "src/index.js",
+          "src/routes/bookings.js",
+          "src/validation/schemas.js"
+        ],
+        "file_list_hash": "5f6e8f01ce72f137e4b80c5dec8e21141278c744884134d5052d0b8d34adbd42",
+        "files": 5,
+        "git_commit": "0e6b2fe2c2603926e8e7a68a3154f49a26a4f199",
+        "lines": 118,
+        "tool_version": "9.6.1",
+        "watermark_files": 5
+      }
+    }
+  }
+}

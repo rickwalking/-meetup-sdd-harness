@@ -1,0 +1,157 @@
+# reviewer-catalog.yaml — declarative catalog of external-review CLIs.
+#
+# Ported/generalized from the the upstream project external-review substrate. This is MODULE data, not project data: it is resolved from the
+# module install tree relative to the library scripts
+# (`{module}/assets/reviewer-catalog.yaml`), the ONE allowed exception to the
+# "EXT_REPO_ROOT = consuming project" rule (detect_reviewers.sh / external_agent.sh).
+#
+# Detection, selection and execution ALWAYS resolve a CLI through its `binary`
+# field, NEVER `command -v` on the bare id when binary != id (locked contract):
+#   - id `cursor` probes binary `cursor-agent` (the agent-capable CLI); the
+#     `cursor` IDE shim alone is NOT agent-capable and is reported as such.
+#
+# Fields per entry:
+#   id                        stable catalog key (matches reviewers.yaml entries)
+#   label                     human-facing name
+#   binary                    executable probed via `command -v` (may differ from id)
+#   runnable                  false => ext_pick_tool SKIPS it (no _ext_run_* / footgun)
+#   install_hint              one-line hint shown when the CLI is absent
+#   command_template          documentation of the invocation shape (informational)
+#   supports_model_pin        CLI accepts a model flag (e.g. -m / --model)
+#   supports_readonly_sandbox CLI can run in a read-only sandbox
+#   print_mode                non-interactive one-shot flag (--print / -p / exec), or null
+#   known_models              optional static list of model ids (informational;
+#                            ). The orchestrator wizard's step-3 picker
+#                             merges this with a live probe where the CLI supports
+#                             listing (probe failure degrades to this static list).
+#                             An empty list is fine where the model set is unknown.
+#
+# Priority order below IS the ext_pick_tool fallback chain:
+#   codex, opencode, gemini, cursor, zai, kimi, qwen, claude, aider.
+
+# Schema version of THIS catalog file's shape (informational — no code reads it
+# yet; bump it when the entry field set changes so future loaders can branch).
+# v2: added the optional per-entry `known_models: []` field.
+version: 2
+
+reviewers:
+  - id: codex
+    label: "OpenAI Codex CLI"
+    binary: codex
+    runnable: true
+    install_hint: "npm i -g @openai/codex  (or: brew install codex)"
+    command_template: "codex exec --sandbox read-only --skip-git-repo-check -C <repo> - < <prompt>"
+    supports_model_pin: false
+    supports_readonly_sandbox: true
+    print_mode: "exec"
+    known_models: []
+
+  - id: opencode
+    label: "opencode (funded route)"
+    binary: opencode
+    runnable: true
+    install_hint: "npm i -g opencode-ai  (see opencode.ai)"
+    command_template: "opencode run -m <model> --agent plan <prompt>"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "run"
+    known_models: ["opencode-go/glm-5.2"]   # funded route; live probe via `opencode models`
+    # funded-route pin (ported verbatim below in external_agent.sh):
+    # default model opencode-go/glm-5.2. Do NOT use opencode/glm-5.2 — that is
+    # the Zen route opencode resolves to WITHOUT -m, and it dies with
+    # "Insufficient balance".
+    default_model: "opencode-go/glm-5.2"
+
+  - id: gemini
+    label: "Google Gemini CLI"
+    binary: gemini
+    runnable: true
+    install_hint: "npm i -g @google/gemini-cli"
+    command_template: "gemini --sandbox --prompt <prompt>"
+    supports_model_pin: true
+    supports_readonly_sandbox: true
+    print_mode: "--prompt"
+    known_models: ["gemini-2.5-pro", "gemini-2.5-flash"]
+
+  - id: cursor
+    label: "Cursor Agent CLI"
+    # binary != id (locked binary contract): the agent-capable CLI is
+    # `cursor-agent`. The `cursor` IDE shim alone is NOT agent-capable and must
+    # NOT be treated as a reviewer.
+    binary: cursor-agent
+    runnable: true
+    install_hint: "curl https://cursor.com/install -fsS | bash  (installs cursor-agent)"
+    command_template: "cursor-agent --print <prompt>"
+    supports_model_pin: false
+    supports_readonly_sandbox: false
+    print_mode: "--print"
+    known_models: []
+
+  - id: zai
+    label: "Z.ai GLM CLI"
+    binary: zai
+    # runnable: false until the binary name + flags are CONFIRMED (D5 — not
+    # installed on this machine; the `zai` binary/print-mode are unverified).
+    # ext_pick_tool SKIPS it for now (aider precedent). The _ext_run_zai runner is
+    # already wired in external_agent.sh, so flipping this to true once D5 is
+    # resolved is a one-line change with no other code needed.
+    runnable: false
+    install_hint: "see z.ai CLI docs (binary name to confirm on first surface — D5)"
+    command_template: "zai --print <prompt>"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "--print"
+    known_models: []
+
+  - id: kimi
+    label: "Moonshot Kimi CLI"
+    binary: kimi
+    runnable: true
+    install_hint: "see Moonshot Kimi CLI docs"
+    command_template: "kimi --print <prompt>"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "--print"
+    known_models: []
+
+  - id: qwen
+    label: "Qwen Code CLI"
+    binary: qwen
+    runnable: true
+    install_hint: "npm i -g @qwen-code/qwen-code"
+    command_template: "qwen --prompt <prompt>"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "--prompt"
+    known_models: []
+
+  - id: claude
+    label: "Anthropic Claude CLI"
+    binary: claude
+    # runnable: false — Claude-in-Claude recursion warning.
+    # Invoking an external `claude -p` reviewer from INSIDE a Claude Code session
+    # is a footgun (recursive self-review, no bias removal, cost blowups). This
+    # entry is opt-in ONLY and ships default off: ext_pick_tool SKIPS it because
+    # runnable is false and no _ext_run_claude is implemented. Do not flip this
+    # to true without a deliberate, documented decision.
+    runnable: false
+    install_hint: "already present (this is Claude Code's own CLI)"
+    command_template: "claude -p <prompt>  # RECURSION WARNING — opt-in only"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "-p"
+    known_models: []
+
+  - id: aider
+    label: "Aider"
+    binary: aider
+    # runnable: false — no _ext_run_aider implemented at P0 (aider is an
+    # edit-oriented pair-programmer, not a one-shot read-only reviewer). Kept in
+    # the catalog for future opt-in; ext_pick_tool SKIPS it.
+    runnable: false
+    install_hint: "python -m pip install aider-install && aider-install"
+    command_template: "aider --message <prompt>  # not wired as a reviewer at P0"
+    supports_model_pin: true
+    supports_readonly_sandbox: false
+    print_mode: "--message"
+    known_models: []

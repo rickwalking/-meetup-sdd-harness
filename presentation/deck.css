@@ -1,0 +1,539 @@
+/* ─────────────────────────────────────────────────────────────
+   SDD & Harness — meetup deck
+   Identity committed by the generated neo-anime imagery:
+   deep navy ground, cyan/magenta neon, airbrushed glow.
+   Type: Open Sans (300–800).
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: oklch(18% 0.025 260);        /* #0a0e17 ground */
+  --bg-deep: oklch(13% 0.02 260);
+  --surface: oklch(24% 0.03 260);
+  --ink: oklch(96% 0.008 250);
+  --muted: oklch(80% 0.02 255);
+  --faint: oklch(62% 0.025 258);
+  --cyan: oklch(82% 0.14 210);       /* #22d3ee */
+  --cyan-dim: oklch(60% 0.11 215);
+  --magenta: oklch(66% 0.24 355);    /* #ec4899 */
+  --line: oklch(38% 0.03 260);
+
+  --font: "Open Sans", system-ui, -apple-system, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* ease-out-quint */
+}
+
+/* ── reveal canvas ─────────────────────────────────────────── */
+
+.reveal {
+  font-family: var(--font);
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.reveal-viewport { background: var(--bg); }
+
+.reveal .slides section {
+  text-align: left;
+  padding: 0 7.5%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* faint neon blooms on content slides — echoes the imagery's
+   radial light bloom without glassmorphism */
+.reveal .slides section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 55% at 88% 8%, oklch(60% 0.11 215 / 0.10), transparent 70%),
+    radial-gradient(30% 45% at 6% 92%, oklch(55% 0.16 355 / 0.08), transparent 70%);
+}
+.reveal .slides section.slide--hero::before { content: none; }
+
+/* ── typography ────────────────────────────────────────────── */
+
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--font);
+  font-weight: 800;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+  color: var(--ink);
+  margin: 0;
+}
+
+.reveal .display {
+  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+}
+
+.reveal .headline {
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  max-width: 22ch;
+}
+
+.reveal p, .reveal li {
+  font-size: clamp(1rem, 1.55vw, 1.35rem);
+  line-height: 1.58; /* +0.05: light type on dark */
+  color: var(--muted);
+  font-weight: 300;
+  text-wrap: pretty;
+}
+
+.reveal strong { font-weight: 700; color: var(--ink); }
+
+.reveal em { font-style: normal; color: var(--cyan); font-weight: 600; }
+
+.reveal .lead {
+  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  color: var(--ink);
+  font-weight: 400;
+  max-width: 52ch;
+}
+
+/* the ONE named kicker system: part number + name.
+   Earned here — the deck genuinely is a 3-part sequence. */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: clamp(0.72rem, 0.95vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 1.6rem;
+}
+.kicker::after {
+  content: "";
+  height: 1px;
+  width: 4.5rem;
+  background: var(--cyan-dim);
+}
+.kicker--magenta { color: var(--magenta); }
+.kicker--magenta::after { background: oklch(50% 0.18 355); }
+
+/* ── hero slides (site-hero treatment) ─────────────────────── */
+
+.slide--hero { padding: 0; }
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.hero-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.06);
+  transition: transform 9s var(--ease-out);
+}
+.reveal .slides section.present .hero-bg img { transform: scale(1.0); }
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(78deg, oklch(12% 0.02 260 / 0.94) 22%, oklch(12% 0.02 260 / 0.55) 55%, oklch(12% 0.02 260 / 0.18) 100%),
+    linear-gradient(to top, oklch(11% 0.02 260 / 0.85), transparent 45%);
+}
+
+.hero-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 7.5% 9%;
+}
+
+.hero-body .display { max-width: 14ch; }
+.hero-body .display--wide { max-width: 26ch; }
+.hero-body .lead { margin-top: 1.4rem; }
+
+.hero-meta {
+  margin-top: 2.6rem;
+  display: flex;
+  gap: 2.4rem;
+  font-size: clamp(0.78rem, 1vw, 0.92rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.hero-meta span { display: flex; align-items: center; gap: 0.6rem; }
+.hero-meta b { color: var(--cyan); font-weight: 700; }
+
+/* ── split slides (image panel + content) ──────────────────── */
+
+.slide--split {
+  display: grid !important;
+  grid-template-columns: 46% 1fr;
+  gap: clamp(2rem, 4vw, 4.5rem);
+  align-items: center;
+  padding: 0 0 0 7.5%;
+}
+.slide--split.flip {
+  grid-template-columns: 1fr 46%;
+  padding: 0 7.5% 0 0;
+}
+.slide--split.flip .split-media { order: 2; }
+
+.split-media {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.split-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 8s var(--ease-out);
+}
+.reveal .slides section.present .split-media img { transform: scale(1.0); }
+.split-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 60%, oklch(14% 0.02 260 / 0.5));
+}
+.flip .split-media::after {
+  background: linear-gradient(-90deg, transparent 60%, oklch(14% 0.02 260 / 0.5));
+}
+
+.split-body { padding: 8% 7.5% 8% 0; max-width: 56ch; }
+.flip .split-body { padding: 8% 0 8% 7.5%; }
+
+.split-body .headline { margin-bottom: 1.4rem; }
+.split-body p + p { margin-top: 0.9rem; }
+.split-body p { margin: 0; }
+
+/* ── lists ─────────────────────────────────────────────────── */
+
+.reveal ul.plain {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+}
+.reveal ul.plain li {
+  position: relative;
+  padding-left: 1.9rem;
+  margin-bottom: 1.05rem;
+  max-width: 58ch;
+}
+.reveal ul.plain li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.85rem;
+  height: 2px;
+  background: var(--cyan);
+}
+.reveal ul.plain li:nth-child(even)::before { background: var(--magenta); }
+
+/* ── tables ────────────────────────────────────────────────── */
+
+.reveal table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 1.6rem;
+  font-size: clamp(0.82rem, 1.15vw, 1.02rem);
+}
+.reveal th {
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 2px solid var(--cyan);
+}
+.reveal td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 300;
+  vertical-align: top;
+  line-height: 1.45;
+}
+.reveal td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.reveal th:first-child { white-space: nowrap; }
+
+/* ── chips / stats / code ──────────────────────────────────── */
+
+.tiers { display: flex; gap: 0.8rem; margin-top: 1.8rem; flex-wrap: wrap; }
+.tier {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.75rem 1.15rem;
+  font-size: clamp(0.8rem, 1.05vw, 0.95rem);
+  font-weight: 600;
+  color: var(--muted);
+}
+.tier b { color: var(--cyan); margin-right: 0.5rem; }
+.tier span { display: block; font-weight: 300; color: var(--faint); font-size: 0.85em; margin-top: 0.2rem; }
+
+.stat-row {
+  display: flex;
+  gap: clamp(2rem, 5vw, 5rem);
+  margin-top: 2.2rem;
+  flex-wrap: wrap;
+}
+.stat { max-width: 15ch; }
+.stat .n {
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--cyan);
+}
+.stat--magenta .n { color: var(--magenta); }
+.stat .l {
+  margin-top: 0.7rem;
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  line-height: 1.4;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.reveal pre {
+  width: 100%;
+  margin-top: 1.6rem;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.3rem 1.6rem;
+  box-shadow: none;
+}
+.reveal pre code {
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: clamp(0.78rem, 1.1vw, 0.98rem);
+  line-height: 1.6;
+  color: var(--muted);
+  max-height: none;
+}
+.reveal pre code .k { color: var(--cyan); font-weight: 600; }
+.reveal pre code .m { color: var(--magenta); }
+.reveal pre code .c { color: var(--faint); }
+
+.exit-codes { display: flex; gap: 1rem; margin-top: 1.8rem; }
+.exit-code {
+  border-radius: 10px;
+  padding: 1rem 1.4rem;
+  background: var(--surface);
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  color: var(--muted);
+  font-weight: 400;
+}
+.exit-code b {
+  display: block;
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.2rem;
+}
+.exit-code--pass b { color: var(--cyan); }
+.exit-code--warn b { color: oklch(80% 0.15 90); }
+.exit-code--fail b { color: var(--magenta); }
+
+/* quote treatment — the Goodhart divider */
+.pullquote {
+  font-size: clamp(1.7rem, 3.1vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  max-width: 24ch;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.pullquote small {
+  display: block;
+  margin-top: 1.4rem;
+  font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+/* ── takeaways (closing) ───────────────────────────────────── */
+
+.takeaways { margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 2.6rem; }
+.takeaway { display: flex; gap: 1.1rem; align-items: baseline; }
+.takeaway .idx {
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
+  font-weight: 800;
+  color: var(--cyan);
+  letter-spacing: -0.02em;
+}
+.takeaway:nth-child(even) .idx { color: var(--magenta); }
+.takeaway p { margin: 0; font-size: clamp(0.95rem, 1.35vw, 1.15rem); }
+
+/* ── motion: fragment entrances ────────────────────────────── */
+
+.reveal .fragment.fx {
+  opacity: 0;
+  transform: translateY(16px);
+  filter: blur(5px);
+  transition:
+    opacity 0.55s var(--ease-out),
+    transform 0.55s var(--ease-out),
+    filter 0.55s var(--ease-out);
+}
+.reveal .fragment.fx.visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* ── reveal chrome ─────────────────────────────────────────── */
+
+/* typographic slides: constrain content and center it on the canvas.
+   hero and split treatments stay full-bleed by design.
+   !important: reveal.js layout writes inline display:block on sections. */
+.reveal .slides section:not(.slide--hero):not(.slide--split) {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.reveal .slides section:not(.slide--hero):not(.slide--split) > * {
+  width: 100%;
+  max-width: 74rem;
+}
+
+.reveal .progress {
+  height: 3px;
+  color: var(--cyan);
+  background: oklch(28% 0.03 260);
+}
+
+/* reveal defaults to color:#000 — invisible on our ground.
+   cyan arrows, larger, with a neon glow; hover pops to full ink. */
+.reveal .controls {
+  color: var(--cyan);
+  font-size: 13px;
+}
+.reveal .controls .controls-arrow:before,
+.reveal .controls .controls-arrow:after {
+  box-shadow: 0 0 12px oklch(82% 0.14 210 / 0.55);
+}
+.reveal .controls .controls-arrow:hover {
+  color: var(--ink);
+}
+
+.reveal .slide-number {
+  font-family: var(--font);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+  background: transparent;
+}
+
+/* ── pipeline strip (SDD flow) ─────────────────────────────── */
+
+.pipeline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 2.4rem;
+}
+.pipeline .step {
+  font-size: clamp(0.8rem, 1.05vw, 0.98rem);
+  font-weight: 600;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.5rem 1.1rem;
+  background: oklch(20% 0.025 260 / 0.72);
+  backdrop-filter: blur(4px);
+}
+.pipeline .arrow {
+  color: var(--cyan);
+  font-weight: 700;
+  font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+}
+.pipeline .step--final {
+  border-color: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+/* ── about slide ───────────────────────────────────────────── */
+
+.about-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: clamp(2.4rem, 4.5vw, 5rem);
+  align-items: center;
+}
+.about-portrait {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid oklch(60% 0.11 215 / 0.35);
+  background: var(--surface);
+}
+.about-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.about-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  background: oklch(14% 0.02 260 / 0.82);
+  border: 1px solid oklch(60% 0.11 215 / 0.45);
+  color: var(--cyan);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.about-body h2 { margin-bottom: 1.1rem; }
+.about-body p { max-width: 56ch; }
+.about-body p + p { margin-top: 0.85rem; }
+.skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.6rem;
+}
+.skill-chips span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cyan);
+  border: 1px solid oklch(60% 0.11 215 / 0.35);
+  border-radius: 6px;
+  padding: 0.3rem 0.75rem;
+}
+.about-links {
+  margin-top: 1.6rem;
+  display: flex;
+  gap: 1.8rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.about-links a { color: inherit; text-decoration: none; border-bottom: 1px solid oklch(60% 0.11 215 / 0.4); padding-bottom: 0.15rem; }
+.about-links a:hover { color: var(--cyan); border-bottom-color: var(--cyan); }
+.about-links b { color: var(--ink); }
+
+/* ── reduced motion ────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg img, .split-media img { transform: none !important; transition: none !important; }
+  .reveal .fragment.fx { transition: opacity 0.2s linear; transform: none; filter: none; }
+}

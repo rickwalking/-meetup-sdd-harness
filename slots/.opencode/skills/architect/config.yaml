@@ -1,0 +1,38 @@
+# Architect skill config (ported from the upstream project architect-skill,).
+# Data only — read by the workflow's skeptical/research modes. Kept yamlite-
+# compatible (flat lists of scalars / simple maps; no anchors, no flow-in-block).
+
+# Reviewer HINTS for the skeptical (cold-critic) mode. The AUTHORITATIVE reviewer
+# selection + runner lives in the shared P0 library: run_cold_critic.sh resolves
+# the effective CLI via scripts/lib/resolve_reviewers.py (R8-3) and drives it
+# through scripts/lib/external_agent.sh (guarded worktree,). These hints
+# are for humans reading the plan, not a second source of truth.
+skeptical_reviewers:
+  - id: codex
+    label: OpenAI Codex CLI
+    command_hint: "codex exec --sandbox read-only with prompts/cold-critic-system.md + blind plan packet"
+  - id: opencode
+    label: OpenCode
+    command_hint: "opencode run -m opencode-go/glm-5.2 --agent plan with the plan-only prompt file (funded route)"
+  - id: cursor
+    label: Cursor Agent
+    command_hint: "cursor-agent --print with cold-critic-system.md; read-only"
+
+# Research source priority (highest-signal first). See references/researcher-protocol.md.
+research_source_priority:
+  - repo_adrs_and_docs
+  - official_vendor_docs
+  - context7
+  - github
+  - engineering_articles
+  - reddit_gist_weak_signal
+
+# Max parallel-research rounds before forcing a human checkpoint.
+max_research_rounds: 3
+
+# Cold-critic convergence. Documented in full in references/skeptical-reviewer.md
+# and workflow.md. NEVER weaken the >=3-findings mandate to reach a zero-findings verdict.
+cold_critic_convergence:
+  stop_rule: "3 consecutive rounds with zero BLOCKERs"
+  track: "BLOCKER count per round (severity trajectory), not the verdict text"
+  min_findings_per_round: 3

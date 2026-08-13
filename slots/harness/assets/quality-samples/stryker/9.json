@@ -1,0 +1,8 @@
+{
+  "metrics": {
+    "mutationScore": 82.98
+  },
+  "killed_or_timeout": 39,
+  "survived_or_uncovered": 8,
+  "schemaVersion": "1.0"
+}

@@ -1,0 +1,54 @@
+# node-nest — harness profile for Node.js / NestJS / TypeScript projects.
+#
+# THIN profile: `extends: _base` + stack-specific FACTS only. The engine
+# blocks (tiers, ratchet, loop, dimensions, external_review, orchestration) live
+# in profiles/_base.yaml and are deep-merged in at `harness init` /
+# `upgrade-profile` time (scripts/harness/compose_profile.py — STACK WINS on
+# conflicts). The loop skills (qa, dev-story, kaizen, orchestrator)
+# read the composed project-local _bmad/harness.yaml, never this file directly.
+#
+# Genericity line: this file carries FACTS (commands, thresholds, risk areas,
+# stack-specific anti-gaming patterns). The JUDGMENT (dimension prompts,
+# convergence safeguards, ratchet logic, orchestration engine) lives in _base +
+# the skill workflows.
+
+extends: _base
+
+profile: node-nest
+version: 1
+
+# Deterministic gates. `fast` runs every iteration; `full` runs once before DONE.
+# Fully replaces the base `gates:` (there is none in _base — gates are stack facts).
+gates:
+  fast:
+    lint:         "npm run lint"
+    typecheck:    "npx tsc --noEmit"
+    test_changed: "npm test -- --findRelatedTests --passWithNoTests"
+    format:       "npm run format -- --check"
+  full:
+    test:    "npm test"
+    build:   "npm run build"
+    quality: "npm run quality:check"
+
+# Areas where consensus review is worth the cost.
+high_risk_areas: [migrations, slack, jira, auth, secrets]
+
+# Net-new patterns the integrity dimension treats as anti-gaming blockers.
+# REPLACES the generic _base baseline (deep-merge replaces lists whole), so this
+# is the FULL stack-specific set — the JS/TS anti-gaming patterns, not just deltas.
+# The last four are the quality-ratchet integrity patterns (existing
+# reject_if: [threshold_decrease, new_suppression, ignore_added] semantics, now
+# with concrete per-tool patterns): a net-new match in the diff is a blocker.
+integrity_patterns:
+  - "eslint-disable"
+  - "@ts-ignore|@ts-nocheck"
+  - "\\.skip\\(|\\.only\\(|xit\\(|xdescribe\\("
+  - "import .* from ['\"]\\.\\.?/"   # banned ./ ../ relative imports
+  - "jscpd:ignore"                  # net-new duplication-suppression marker (jscpd)
+  - "[Ss]tryker disable"            # net-new surviving-mutant suppression (stryker)
+  # Net-new knip ignore-list addition (ignore_added). Keyed on knip's OWN option
+  # names rather than a bare `"ignore":` — that matched the ignore key of every
+  # unrelated config in the diff (tsconfig, eslint, jest, prettier), and a
+  # net-new match here is treated as a blocker.
+  - "knip-ignore|\"(ignore|ignoreDependencies|ignoreBinaries|ignoreWorkspaces|ignoreMembers|ignoreExportsUsedInFile)\"\\s*:\\s*(\\[|true)"
+  - "\"(complexity|max-lines|max-lines-per-function|sonarjs/cognitive-complexity)\""  # touching an eslint-quality rule severity/threshold = reviewed-upgrade-only

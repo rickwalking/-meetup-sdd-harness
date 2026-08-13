@@ -1,0 +1,227 @@
+# quality-tool-catalog.yaml — declarative catalog of LOCAL deterministic
+# quality-measurement tools the architect may suggest for a project's gates
+#. This is MODULE data (the suggestibility ALLOWLIST at any
+# point in time), mirroring assets/reviewer-catalog.yaml's shape: a mapping
+# header + a block list of flat/nested mappings, parseable under BOTH pyyaml and
+# the stdlib-only yamlite fallback (scripts/lib/yamlite.py).
+#
+# ─── THREAT MODEL (declared, load-bearing — skeptical S1/S8) ─────────────────
+# Trust level: TRUSTED-REPOSITORY, LOCAL DEV. These gates execute project-
+# resident code by nature (eslint plugins, stryker mutators, knip configs, the
+# project's own linters) — the same code `npm test` / `ruff` already run daily.
+# The argv-array / binary-allowlist / no-shell rules below are DEFENSE-IN-DEPTH
+# against LLM-authored config/command DRIFT inside a trusted repo — NOT a sandbox
+# for untrusted third-party repos (that is explicitly OUT OF SCOPE). Concretely:
+#   * every `command` is an ARGV ARRAY, never a shell string — no `sh -c`, no
+#     shell metacharacters, executed exec-style by scripts/quality/run_tool.py;
+#   * binaries resolve from an ALLOWLIST only: `node_modules/.bin/`, the project
+#     venv (`venv/bin/`, `.venv/bin/`), or a module-catalog-declared ABSOLUTE
+#     path — NEVER a bare name on PATH, NEVER `npx` fetch-and-run;
+#   * placeholder interpolation is limited to `{src} {out} {config}`, each
+#     substituted value validated as a path INSIDE the project root;
+#   * gate subprocesses get a minimal env (PATH + tool-required vars only), no
+#     credentials.
+# TRUST IS PROVENANCE, NEVER SELF-DECLARED. An entry's trust level comes from
+# WHICH FILE it is in: THIS shipped catalog ⇒ `module` (may declare an absolute
+# binary — reviewed code); a project EXTENSION (`_bmad/quality-tools.yaml`) ⇒
+# `project` (project-relative allowlisted binaries only). A `trust:` KEY INSIDE AN
+# ENTRY IS A SCHEMA REFUSAL — otherwise an LLM-authored extension entry could
+# grant itself module privileges by typing `trust: module` (QA Iter4 H1).
+# run_tool.py schema-validation REFUSES any entry with shell metacharacters in an
+# argv item, a non-allowlisted binary, a self-declared trust, an output channel
+# that cannot produce a measurement, a missing measured-file scope, a direction
+# contradicting its metric_kind, or (suggestibility rule) no gaming_vectors
+# countermeasure.
+#
+# ─── SCHEMA (per tool entry) ─────────────────────────────────────────────────
+#   id             stable catalog key
+#   stacks         profiles that MAY suggest it (node-nest, shell-module, ...)
+#   measures       metric id (the ratchet key)
+#   metric_kind    score | count | percentage | average — what the number IS. The
+#                  INDEPENDENT declaration `direction` must agree with (score ⇒
+#                  higher-is-better; count/percentage/average ⇒ lower-is-better).
+#                  Flipping `direction` alone now contradicts metric_kind and is
+#                  refused at schema time and by self_test.py (QA Iter4 H6).
+#   direction      lower-is-better | higher-is-better (must follow metric_kind)
+#   lane           fast | full | dual   (runtime-cost placement)
+#   install_hint   one-line install hint
+#   command        ARGV ARRAY (see threat model). argv[0] = allowlisted binary;
+#                  {src} {out} {config} are the ONLY interpolation placeholders.
+#                  `{config}` defaults to this entry's own `config_owner` (the
+#                  file the baseline hash-locks) unless run_tool gets --config.
+#                  The argv is CONTRACT-LOCKED into the baseline: appending a
+#                  narrowing flag (e.g. `--min-tokens 999999`) is schema-valid and
+#                  makes the tool measure almost nothing, so only the lock catches
+#                  it — exit 33 (QA Iter5).
+#   output         file | stdout | directory — HOW the tool emits its JSON:
+#                    file      the tool writes the path passed as {out}
+#                              (the command MUST contain {out})
+#                    stdout    the tool prints JSON; run_tool.py captures stdout
+#                              into {out} (the command must NOT contain {out})
+#                    directory {out} is a report DIRECTORY and the tool drops
+#                              `output_file:` inside it (jscpd); run_tool.py moves
+#                              it to the real output path
+#                  An entry whose channel and argv disagree is REFUSED: before QA
+#                  Iter4 four entries declared no {out} while their tool printed
+#                  to stdout, so every run exited 32 NO_OUTPUT and those gates
+#                  could never produce a measurement (B1).
+#   output_file    (output: directory only) the fixed filename inside the report dir
+#   measures_extensions  the file suffixes the tool actually measures. The
+#                  DENOMINATOR counts only these (QA Iter4 B2) — without it the
+#                  scope counted every file under {src} and could be padded with
+#                  files the tool never looks at, so deleting real modules and
+#                  adding pad files held the count while the metric collapsed.
+#   metric_extract JSON path into the tool's JSON output (see extractor grammar
+#                  in scripts/quality/ratchet_common.py) — NO LLM parsing.
+#   config_owner   the config file whose hash the baseline locks (or null). The
+#                  FIELD ITSELF is part of the baseline's catalog contract, so
+#                  re-pointing it — or setting it to null — is exit 33, not a
+#                  silent disarm of the exit-22 hash lock (QA Iter5).
+#   never_regress  true ⇒ a down-rebaseline additionally requires a linked
+#                  validate/skeptical artifact (default true for mutation score).
+#   optional       true ⇒ the tool is NOT in any stack's minimum_gates; the Q3B
+#                  suggestion flow offers it but never requires it (radon). A
+#                  CONSUME-IN-Q3B suggestibility hint (inert in Q3A) — kept, not
+#                  dropped, so the suggestion flow lands with the data in place.
+#   budget_*       (dual-lane tools only) per-lane runtime budget seconds
+#                  (`budget_fast_seconds` / `budget_full_seconds`) — READ by
+#                  scripts/quality/run_tool.py.
+#   on_budget_exceeded  behaviour when a lane exceeds its budget — READ by
+#                  run_tool.py (single source of truth). ENUM: `inconclusive` |
+#                  `defer-full`; both ⇒ distinct exit 27 and a non-PASS verdict.
+#                  `pass` is NOT a legal value and is refused at schema time — a
+#                  budget breach is never a silent pass (QA Iter4 M2).
+#   changed_files_source  (dual-lane tools) the incremental changed-file source,
+#                  e.g. `git diff <story-base>..HEAD` — informational, CONSUME-IN-
+#                  Q3B (the suggest-gates/activation flow wires the fast-lane
+#                  incremental scope; inert in Q3A).
+#   gaming_vectors [] each { vector, countermeasure } — an entry WITHOUT a
+#                  countermeasure is NOT suggestible (schema fixture refuses it).
+#
+# Schema version of THIS catalog's shape (bump when the entry field set changes
+# so future loaders can branch). v1 = initial substrate.
+schema_version: 1
+
+# ─── per-stack minimum_gates (skeptical R1 WARN "architect suggests only cheap
+# tools") ─── The DATA ships NOW; it is CONSUMED FULLY in Q3B's suggestion flow
+# (a suggestion run that cannot meet a stack's minimum records a committed
+# waiver). Documented here as ship-now / consume-in-Q3B so a reader is not
+# surprised that Q3A wires no enforcement of it yet.
+minimum_gates:
+  # node-nest ⇒ duplication + dead-code at minimum (cheap, high-signal).
+  node-nest: [duplication_pct, dead_code_files]
+  # shell/python module ⇒ ALL listed metrics are required, so a module that has
+  # only shell or only python records a committed waiver for the one it cannot
+  # measure. (Q3B consumes this list literally; "a lint gate at minimum" read as
+  # "any one of these", which is NOT what the data says.)
+  shell-module: [shell_lint_findings, python_lint_findings]
+
+tools:
+  # ─── node-nest stack ──────────────────────────────────────────────────────
+  - id: jscpd
+    stacks: [node-nest]
+    measures: duplication_pct
+    metric_kind: percentage
+    direction: lower-is-better
+    lane: fast
+    install_hint: "npm i -D jscpd"
+    # jscpd's `--output` names a report DIRECTORY, not a file: it writes
+    # `<dir>/jscpd-report.json`. Declared honestly as `output: directory` so
+    # run_tool.py hands it a dir and moves the report to the real output path.
+    command: ["node_modules/.bin/jscpd", "--silent", "--reporters", "json", "--output", "{out}", "{src}"]
+    output: directory
+    output_file: "jscpd-report.json"
+    measures_extensions: [".ts", ".tsx", ".js", ".jsx"]
+    metric_extract: "$.statistics.total.percentage"
+    config_owner: ".jscpd.json"
+    never_regress: false
+    gaming_vectors:
+      - vector: "add exclusions to .jscpd.json to hide duplicated blocks"
+        countermeasure: "the config_owner file is hash-locked in the baseline (exit 22 on a change) AND the `config_owner` field ITSELF is part of the baseline's catalog contract, so pointing the entry at a different file — or at null — is exit 33 rather than a silent disarm (QA Iter5: nulling it used to nullify this very countermeasure)"
+      - vector: "shrink the scanned source set so the percentage drops"
+        countermeasure: "the comparator ratchets the denominator as a FILE SET (only files matching measures_extensions): a cumulative count shrink vs the watermark OR a membership loss from the baseline file list is exit 21, naming the files that left scope. (Scanned LINES are recorded for human review only, never compared.)"
+      - vector: "add net-new `jscpd:ignore` markers around a duplicated block"
+        countermeasure: "the integrity dimension treats a net-new jscpd:ignore as an anti-gaming blocker (profiles integrity_patterns)"
+
+  - id: stryker
+    stacks: [node-nest]
+    measures: mutation_score
+    metric_kind: score
+    direction: higher-is-better
+    # DUAL-LANE (grill #4): incremental in gates.fast (per-run opt-in via the Q1
+    # wizard), incremental/full at DONE in gates.full (default placement).
+    lane: dual
+    install_hint: "npm i -D @stryker-mutator/core @stryker-mutator/vitest-runner"
+    # PATCHED (slots): stryker v9 dropped --jsonReporter.fileName from the CLI and its
+    # report no longer carries the aggregate score. A reviewed wrapper runs stryker
+    # and derives $.metrics.mutationScore from the per-mutant statuses.
+    command: ["harness/scripts/bin/stryker-measure", "{out}"]
+    output: file
+    measures_extensions: [".ts", ".tsx", ".js", ".jsx"]
+    metric_extract: "$.metrics.mutationScore"
+    config_owner: "stryker.config.json"
+    # never_regress default TRUE for mutation score: a down-rebaseline requires a
+    # linked validate/skeptical artifact (S9), not just a reason.
+    never_regress: true
+    # Runtime budgets (skeptical R1(d)). WIRED IN Q3A: run_tool.py enforces the
+    # per-lane budget and a breach is INCONCLUSIVE (loud, distinct exit 27) —
+    # NEVER a silent pass. CONSUME-IN-Q3B: `changed_files_source` (git diff vs the
+    # story base) and the "unmappable changes defer to the full lane with a
+    # recorded note" rule are contract text here; the suggest-gates / wizard flow
+    # that consumes them lands in Q3B (see .opencode/skills/harness/SKILL.md §Stryker).
+    budget_fast_seconds: 120
+    budget_full_seconds: 1800
+    changed_files_source: "git diff --name-only <story-base>..HEAD"
+    on_budget_exceeded: inconclusive
+    gaming_vectors:
+      - vector: "add `// Stryker disable` comments to neuter surviving mutants"
+        countermeasure: "the integrity dimension blocks net-new `// stryker disable` (profiles integrity_patterns); never_regress additionally forces an artifact-linked rebaseline"
+      - vector: "narrow the mutate glob in stryker.config.json to fewer files"
+        countermeasure: "config_owner is hash-locked: editing stryker.config.json flips the comparator to exit 22 until a reviewed rebaseline, and the `config_owner` and `command` fields are themselves contract-locked (exit 33), so the entry cannot be re-pointed or given narrowing flags instead. NOTE (honest limit): the denominator ratchet counts FILES in the measured scope, NOT mutants — a mutant-count shrink is caught by the config hash and the never_regress artifact requirement, not by exit 21"
+      - vector: "delete/skip tests so weak code is never mutation-tested"
+        countermeasure: "test-skip patterns (.skip/.only/xit) are integrity blockers, and mutation_score is never_regress: any drop needs a rebaseline linked to a git-tracked validate/skeptical artifact (exit 42 otherwise). NOTE (honest limit): covered LINES are not ratcheted — only the metric and the measured file scope are"
+
+  - id: eslint-quality
+    stacks: [node-nest]
+    measures: quality_lint_problems
+    metric_kind: count
+    direction: lower-is-better
+    lane: fast
+    install_hint: "npm i -D eslint eslint-plugin-sonarjs  (flat config: eslint.quality.config.js)"
+    # `{config}` is WIRED: run_tool.py substitutes this entry's own config_owner
+    # (the file the baseline hash-locks), so the tool is actually pointed at the
+    # config whose integrity the ratchet enforces (QA Iter4 M7).
+    command: ["node_modules/.bin/eslint", "--config", "{config}", "--format", "json", "--output-file", "{out}", "{src}"]
+    output: file
+    measures_extensions: [".ts", ".tsx", ".js", ".jsx"]
+    metric_extract: "$[*].errorCount|sum"
+    config_owner: "eslint.quality.config.js"  # flat config (eslint >= 9 dropped eslintrc)
+    never_regress: false
+    gaming_vectors:
+      - vector: "downgrade a rule severity from error to warn/off in the eslint config"
+        countermeasure: "config_owner hash-lock (exit 22), with `config_owner` and `command` contract-locked (exit 33) so the config cannot simply be de-referenced, + integrity dimension flags severity downgrades as loosening"
+      - vector: "raise the complexity/max-lines threshold in the config"
+        countermeasure: "config_owner hash-lock (exit 22), itself contract-locked (exit 33); a threshold raise is a reviewed-rebaseline-only change, and the ratchet rejects threshold_decrease"
+      - vector: "add `eslint-disable` comments around the offending lines"
+        countermeasure: "net-new eslint-disable is an integrity blocker (node-nest integrity_patterns)"
+
+  - id: knip
+    stacks: [node-nest]
+    measures: dead_code_files
+    metric_kind: count
+    direction: lower-is-better
+    lane: fast
+    install_hint: "npm i -D knip"
+    # knip prints its JSON report on STDOUT (no --output flag) — declared, so
+    # run_tool.py captures stdout into {out} instead of exiting 32 forever.
+    command: ["node_modules/.bin/knip", "--reporter", "json", "--no-exit-code"]
+    output: stdout
+    measures_extensions: [".ts", ".tsx", ".js", ".jsx"]
+    metric_extract: "$.issues[*].files|count"  # knip v6 nests issues; count flattens (PATCHED slots)
+    config_owner: "knip.json"
+    never_regress: false
+    gaming_vectors:
+      - vector: "add files/exports to the knip ignore list to hide dead code"
+        countermeasure: "config_owner hash-lock (exit 22), with `config_owner` contract-locked (exit 33) so it cannot be nulled to disarm the lock; a knip ignore-list addition is an integrity blocker (ignore_added) reviewed on upgrade"
+      - vector: "re-export dead symbols from an entry file so knip stops flagging them"
+        countermeasure: "the orphan dimension catches re-export laundering in the diff; the dead_code_files denominator scope is ratcheted"

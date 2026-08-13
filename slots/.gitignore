@@ -1,0 +1,19 @@
+node_modules/
+coverage/
+slots.db
+.playwright-mcp/
+__pycache__/
+
+# harness — regenerable scratch (ignored)
+_bmad-output/harness/*.pack.md
+_bmad-output/harness/*.qa.json
+_bmad-output/harness/orchestrator-run-*.yaml
+_bmad-output/quality/*.json
+_bmad-output/quality/*.scope.json
+_bmad/.harness.lock
+_bmad/handoff/HANDOFF-latest.*
+_bmad/handoff/.consumed
+_bmad/handoff/.reminder
+_bmad/handoff/*.lock
+reports/
+.stryker-tmp/

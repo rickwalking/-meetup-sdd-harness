@@ -1,0 +1,153 @@
+extends: slots # provenance: names the stack profile (composed with _base)
+profile_snapshot_version: 1
+# --- COMPOSED snapshot (_base ⊕ slots, stack wins) follows (edit via overrides) ---
+overrides: {} # deep-merged over the snapshot; tightenings only
+profile: slots
+version: 1
+tiers:
+  T0:
+    loop: false
+    gates:
+      - fast
+  T1:
+    loop: true
+    gates:
+      - fast
+    qa: lite
+  T2:
+    loop: true
+    gates:
+      - fast
+      - full
+  T3:
+    loop: true
+    gates:
+      - fast
+      - full
+route:
+  T0:
+    chain: []
+    note: skip ceremony — implement directly
+  T1:
+    chain:
+      - bugfix
+    bugfix_when: root_cause_unclear
+    note: bugfix only if root cause unclear; else straight to dev
+  T2:
+    chain:
+      - plan
+      - grill
+      - research
+      - validate
+    optional:
+      - research
+    note: plan → grill → optional research → validate
+  T3:
+    chain:
+      - plan
+      - grill
+      - research
+      - validate
+      - skeptical
+    skeptical_when: high_risk
+    note: plan → grill → research → validate → skeptical if high-risk
+dimensions:
+  - ac_coverage
+  - orphan
+  - integrity
+integrity_patterns:
+  - eslint-disable
+  - \.skip\(|\.only\(|xit\(|xdescribe\(
+  - autoUpdate
+  - '"thresholds":'
+ratchet:
+  direction: up-or-hold-only
+  reject_if:
+    - threshold_decrease
+    - new_suppression
+    - gate_removed
+    - ignore_added
+quality_gates:
+  enabled: false
+  catalog: assets/quality-tool-catalog.yaml
+  baseline: _bmad/quality-baseline.json
+  rebaseline_log: _bmad/rebaseline-log.md
+  extension: _bmad/quality-tools.yaml
+  scratch_dir: _bmad-output/quality
+  denominator_tolerance: 0.1
+  down_waiver_decay_days: 90
+  stack_tools:
+    node-nest:
+      - jscpd
+      - stryker
+      - eslint-quality
+      - knip
+    shell-module:
+      - shellcheck
+      - ruff
+  lanes:
+    fast:
+      - jscpd
+      - eslint-quality
+      - knip
+      - stryker
+    full:
+      - stryker
+      - radon
+loop:
+  min_iterations: 2
+  max_iterations: 5
+  pause_on_first_fail: true
+  escalate_on_repeat_finding: true
+  escalate_on_plateau: true
+external_review:
+  enabled: false
+  use_in:
+    - qa_final
+    - kaizen
+  mode: single
+  reviewers: inherit
+  opencode_model_env: EXT_OPENCODE_MODEL
+  timeout_ms: 600000
+  fallback: blind_subagent
+  consensus:
+    panel:
+      - reviewer: external
+        stance: against
+      - reviewer: external
+        stance: neutral
+      - reviewer: subagent
+        stance: for
+    quorum: majority
+    tie_break: fail_safe
+    trigger:
+      - high_risk
+      - T3
+      - on_demand
+orchestration:
+  autonomy_level: supervised
+  target_model: inherit
+  qa_attempts_max: 5
+  qa_strictness: normal
+  checkpoint_every_stories: 3
+  checkpoint_every_minutes: 45
+  handoff_on_blocker: true
+  external_review_on:
+    - T3
+    - high_risk
+    - qa_final
+  pause_on_first_fail: true
+gates:
+  fast:
+    lint: npm run lint
+    format: npm run format:check
+    test: npm test
+    integrity: bash scripts/integrity-gate.sh
+    quality: bash scripts/quality-gate.sh fast
+    scenarios: bash scripts/scenario-gate.sh
+  full:
+    gates: bash scripts/gates.sh
+    quality_full: bash scripts/quality-gate.sh full
+high_risk_areas:
+  - domain/overlap (conflict algorithm)
+  - db schema changes

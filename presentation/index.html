@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desenvolvimento com SDD e Harness no workflow de agentes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="lib/reveal.css">
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+  <!-- 1 · TITLE -->
+  <section class="slide--hero">
+    <div class="hero-bg"><img src="images/hook.png" alt="Jovem estagiário cercado de documentos holográficos, com um engenheiro experiente organizando o caos ao fundo"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-body">
+      <h1 class="display">Desenvolvimento com SDD e Harness no workflow de agentes</h1>
+      <p class="lead">A especificação como artefato, os agentes como executores, e o ecossistema ao redor do modelo que transforma “prompt e torcida” em engenharia repetível.</p>
+      <div class="hero-meta">
+        <span>Tech Talk</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · ABOUT ME -->
+  <section>
+    <div class="about-grid">
+      <div class="about-portrait fragment fx">
+        <img src="images/about-pedro.jpg" alt="Pedro Marins">
+        <div class="about-badge">8+ anos de engenharia</div>
+      </div>
+      <div class="about-body">
+        <h2 class="headline">Oi, eu sou o Pedro Marins</h2>
+        <p class="fragment fx">Arquiteto de Soluções de IA e engenheiro full stack no Rio de Janeiro. Há mais de 8 anos eu projeto e entrego aplicações em produção.</p>
+        <p class="fragment fx">Meu foco atual é orquestração de LLMs: pipelines RAG, sistemas multi agente e fluxos de desenvolvimento nativos de IA. Antes disso, Angular por 7 anos, microserviços Node.js na AWS e arquiteturas serverless para clientes enterprise.</p>
+        <div class="skill-chips fragment fx">
+          <span>Python</span><span>TypeScript</span><span>Angular</span><span>Node.js</span><span>LangChain</span><span>PostgreSQL</span><span>AWS</span><span>AI/ML</span>
+        </div>
+        <div class="about-links fragment fx">
+          <a href="https://github.com/rickwalking" target="_blank" rel="noopener"><b>GitHub</b> rickwalking</a>
+          <a href="https://www.linkedin.com/in/pedro-marins" target="_blank" rel="noopener"><b>LinkedIn</b> pedro-marins</a>
+          <a href="https://www.instagram.com/pedromarins.ai" target="_blank" rel="noopener"><b>Instagram</b> pedromarins.ai</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · HOOK -->
+  <section>
+    <div class="kicker">O problema</div>
+    <h2 class="headline">Quem aqui já recebeu um código <em>perfeito</em> que quebrou em produção?</h2>
+    <ul class="plain">
+      <li class="fragment fx">O modelo gera código plausível para quase qualquer pedido, em segundos. Plausível não é correto.</li>
+      <li class="fragment fx">Ele não sabe por que decidiu, não conhece seus padrões e esquece o que já tentou na sessão anterior.</li>
+      <li class="fragment fx"><strong>A distância entre gerar código e entregar software é onde esta talk mora.</strong></li>
+    </ul>
+  </section>
+
+  <!-- 3 · AGENDA -->
+  <section>
+    <div class="kicker">Agenda</div>
+    <h2 class="headline">Três atos e uma conversa</h2>
+    <table>
+      <tr><th>Parte</th><th>Tema</th></tr>
+      <tr class="fragment fx"><td>01</td><td>SDD, a especificação como artefato primário</td></tr>
+      <tr class="fragment fx"><td>02</td><td>Harness, o arnês ao redor do modelo</td></tr>
+      <tr class="fragment fx"><td>03</td><td>Métricas: Goodhart, gates determinísticos e viés de auto-avaliação</td></tr>
+      <tr class="fragment fx"><td>04</td><td>Fechamento + Q&amp;A</td></tr>
+    </table>
+  </section>
+
+  <!-- 4 · SDD DIVIDER -->
+  <section class="slide--hero">
+    <div class="hero-bg"><img src="images/sdd_pipeline.png" alt="Linha de montagem futurista onde um blueprint desenhado à mão se transforma, estágio a estágio, em uma estrutura mecânica"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-body">
+      <div class="kicker">Parte 01 · SDD</div>
+      <h2 class="display display--wide">A spec é o artefato, a documentação viva.<br>O código é regenerável pelo artefato.</h2>
+      <p class="lead">SDD define <strong>o quê</strong> e <strong>por quê</strong>. O harness garante <strong>como</strong>, com qualidade verificável, de forma repetível.</p>
+      <div class="pipeline">
+        <span class="step fragment fx">ideia</span><span class="arrow fragment fx">→</span>
+        <span class="step fragment fx">design de sistema</span><span class="arrow fragment fx">→</span>
+        <span class="step fragment fx">domínios</span><span class="arrow fragment fx">→</span>
+        <span class="step fragment fx">decisões (ADRs)</span><span class="arrow fragment fx">→</span>
+        <span class="step fragment fx">épicos</span><span class="arrow fragment fx">→</span>
+        <span class="step fragment fx">stories</span><span class="arrow fragment fx">→</span>
+        <span class="step step--final fragment fx">execução por agentes</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · ECOSYSTEM -->
+  <section>
+    <div class="kicker">1.1 · O ecossistema</div>
+    <h2 class="headline">Escolha o framework; o princípio é o mesmo</h2>
+    <table>
+      <tr><th>Ferramenta</th><th>Fluxo</th><th>Perfil</th></tr>
+      <tr class="fragment fx"><td>GitHub Spec Kit</td><td>specify → plan → tasks → implement</td><td>Pioneiro oficial, leve, greenfield</td></tr>
+      <tr class="fragment fx"><td>Superpowers</td><td>brainstorm → plan → execute</td><td>Skills de workflow, TDD forçado</td></tr>
+      <tr class="fragment fx"><td>BMAD</td><td>PM → arquiteto → dev → QA</td><td>Metodologia completa, épicos com estado</td></tr>
+      <tr class="fragment fx"><td>Na prática</td><td>harness sobre BMAD</td><td>Engine genérica + fatos do projeto</td></tr>
+    </table>
+    <div class="tiers">
+      <div class="tier fragment fx"><b>T0</b>sem cerimônia<span>implementa direto</span></div>
+      <div class="tier fragment fx"><b>T1</b>bugfix<span>se causa-raiz não é clara</span></div>
+      <div class="tier fragment fx"><b>T2</b>plan → grill → validate<span>research opcional</span></div>
+      <div class="tier fragment fx"><b>T3</b>+ skeptical<span>se alto risco</span></div>
+    </div>
+    <p class="fragment fx" style="margin-top:1.6rem">A cerimônia é <em>proporcional ao risco</em>, e a spec é versionada junto do código.</p>
+  </section>
+
+  <!-- 6 · REFINEMENT -->
+  <section class="slide--split">
+    <div class="split-media"><img src="images/grilling.png" alt="Duas figuras em uma sala neon, um blueprint na mesa ganhando detalhes a cada pergunta trocada"></div>
+    <div class="split-body">
+      <div class="kicker">1.2 · Refinamento</div>
+      <h2 class="headline">A spec não nasce pronta</h2>
+      <ul class="plain">
+        <li class="fragment fx"><strong>Research.</strong> Subagentes read-only em paralelo montam uma <em>option matrix</em> com evidência, não com “conhecimento de treino”.</li>
+        <li class="fragment fx"><strong>Grilling.</strong> Uma pergunta por vez, resposta recomendada a cada passo, fatos verificados com tools. <em>A decisão é sempre do humano.</em></li>
+        <li class="fragment fx"><strong>Cold critic.</strong> Um LLM externo revisa adversarialmente e o plano só converge após 3 rodadas sem blocker. O mandato nunca é afrouxado para forçar convergência.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6b · GRILL TRANSCRIPT -->
+  <section>
+    <div class="kicker">1.3 · Grill, na prática</div>
+    <h2 class="headline">Uma pergunta por vez, decisão sempre humana</h2>
+    <pre class="fragment fx"><code><span class="k">Q1</span>: Qual tema o projeto demo deve usar?
+
+  <span class="c">Opções:</span> expense splitter <span class="c">(recomendado)</span> · booking
+  scheduler · polls app · habit tracker
+
+  <span class="c">Rationale:</span> o algoritmo de acerto de contas é palco
+  ideal pro loop; dinheiro e arredondamento rendem
+  ADR e grill de graça; o domínio se explica sozinho.
+
+<span class="k">Decisão: booking scheduler</span> <span class="c">→ override humano,
+registrado no transcript slots-demo.grill.md</span></code></pre>
+    <p class="fragment fx" style="margin-top:1.4rem">Fatos são verificados com tools, <em>nunca perguntados</em>. O que se pergunta é opinião, e a palavra final é sua.</p>
+  </section>
+
+  <!-- 7 · ADRs -->
+  <section class="slide--split flip">
+    <div class="split-media"><img src="images/adr.png" alt="Biblioteca luminosa onde tabletes cristalinos são selados em uma parede, conectados por fios de luz"></div>
+    <div class="split-body">
+      <div class="kicker">1.4 · ADRs</div>
+      <h2 class="headline">A memória das decisões</h2>
+      <ul class="plain">
+        <li class="fragment fx"><strong>MADR:</strong> contexto → opções → decisão → consequências.</li>
+        <li class="fragment fx">ADRs são <strong>imutáveis</strong>. Mudou de ideia? Novo ADR ou <em>emenda</em>.</li>
+        <li class="fragment fx">O detalhe matador: o ADR alimenta <em>gates executáveis</em>. Ex.: o check de layering hexagonal roda no CI.</li>
+      </ul>
+      <p class="fragment fx" style="margin-top:1.4rem"><strong>Decisão que não vira gate é decoração.</strong></p>
+    </div>
+  </section>
+
+  <!-- 8 · GHERKIN -->
+  <section>
+    <div class="kicker">1.5 · Gherkin &amp; critérios de aceitação</div>
+    <h2 class="headline">O contrato que fecha a brecha do “algo parecido”</h2>
+    <p>Um <code>.feature</code> por ticket que muda comportamento. O QA não pergunta “os testes passam?”. Pergunta <em>“cada critério de aceite tem cenário, e o cenário roda?”</em></p>
+    <pre class="fragment fx"><code><span class="k">Funcionalidade:</span> Detecção de conflito (S2 · slots)
+  <span class="k">Cenário:</span> reservas em sequência não conflituam
+    <span class="m">Dado</span> a sala-a reservada das 09h00 às 10h00 UTC
+    <span class="m">Quando</span> tento reservar a sala-a das 10h00 às 11h00 UTC
+    <span class="m">Então</span> a resposta é 201, não 409
+    <span class="m">E</span> nenhuma reserva é rejeitada por fronteira</code></pre>
+    <pre class="fragment fx"><code>  <span class="k">Cenário:</span> sobreposição parcial conflitua <span class="c">(edge case)</span>
+    <span class="m">Dado</span> a sala-a reservada das 09h00 às 10h00 UTC
+    <span class="m">Quando</span> tento reservar a sala-a das 09h30 às 10h30 UTC
+    <span class="m">Então</span> a resposta é 409 com <span class="m">conflictsWith: [id]</span></code></pre>
+    <p class="fragment fx" style="margin-top:1.4rem">O teste escrito <em>segue o cenário</em>: um cenário = um teste. Se o edge case não está no Gherkin, não há teste para ele, <em>e o QA reprova</em>.</p>
+  </section>
+
+  <!-- 8b · A REAL STORY -->
+  <section>
+    <div class="kicker">1.6 · Uma story real</div>
+    <h2 class="headline">Cada critério de aceite é verificável, e o QA confere um a um</h2>
+    <pre class="fragment fx"><code><span class="c">--- frontmatter: estado, tier, dependências ---</span>
+<span class="k">id:</span> S2           <span class="k">tier:</span> T2        <span class="k">status:</span> backlog
+<span class="k">depends-on:</span> [S1]
+
+<span class="k">## Acceptance Criteria</span> <span class="c">· docs/stories/S2.md, verbatim</span>
+1. POST /bookings que sobrepõe reserva existente no <span class="m">mesmo
+   resource</span> retorna 409 com <span class="m">{error: "conflict",
+   conflictsWith: [ids]}</span>
+2. Sobreposição em <span class="m">resource diferente</span> retorna 201
+3. <span class="m">Reservas em sequência (fim == início) NÃO geram conflito</span>
+4. Todos os casos de sobreposição retornam 409: parcial no início,
+   parcial no fim, contida na existente, contendo a existente</code></pre>
+    <p class="fragment fx" style="margin-top:1.4rem">Sem “funciona direitinho”. Ou o critério de aceite é testável como está escrito, <em>ou ele volta</em>.</p>
+  </section>
+
+  <!-- 9 · EXTERNAL REVIEW -->
+  <section>
+    <div class="kicker">1.7 · Review externo</div>
+    <h2 class="headline">O revisor não toca no seu repositório</h2>
+    <ul class="plain">
+      <li class="fragment fx">Roda num <strong>worktree git desacoplado e guardado</strong>. Não move HEAD, não troca branch, não toca a working tree.</li>
+      <li class="fragment fx">Veredito estruturado → exit code. <em>Veredito ausente = INCONCLUSIVE</em>, nunca arredondado para PASS.</li>
+      <li class="fragment fx">Seleção de revisor por máquina; habilitação por projeto. “Quais CLIs existem” ≠ “o review está ligado”.</li>
+    </ul>
+    <div class="exit-codes">
+      <div class="exit-code exit-code--pass fragment fx"><b>0</b>PASS</div>
+      <div class="exit-code exit-code--warn fragment fx"><b>10</b>WARN</div>
+      <div class="exit-code exit-code--fail fragment fx"><b>20</b>FAIL</div>
+    </div>
+  </section>
+
+  <!-- 9b · ANCHOR: planning is not enough -->
+  <section>
+    <div class="kicker">1.8 · Âncora</div>
+    <h2 class="headline">Planejar não basta.</h2>
+    <p class="lead">Uma spec perfeita, executada sem harness, vira <strong>resultado errado com cara de certo</strong>. Dois modos de falha esperam na execução, e voltaremos a eles:</p>
+    <ul class="plain">
+      <li class="fragment fx"><strong>Goodhart.</strong> O agente otimiza a métrica que você <em>deu</em>, não a que você <em>quis</em>.</li>
+      <li class="fragment fx"><strong>Viés de auto-avaliação.</strong> Quem gerou o código não deveria ser quem o aprova.</li>
+    </ul>
+    <p class="fragment fx" style="margin-top:1.2rem">A ponte entre spec e execução é o <em>contrato do agente</em>: regras reais, cada uma com seu gate nomeado.</p>
+    <pre class="fragment fx"><code><span class="c"># AGENTS.md / CLAUDE.md (extraído de um projeto real)</span>
+<span class="k">## Regras (enforced por gates)</span>
+- Imports cross-context <span class="m">só via barrel</span>  <span class="c">(gate: lint:boundaries)</span>
+- Sem <span class="m">any</span>; retorno explícito em toda função
+- Cor só via token; literal é drift        <span class="c">(gate: lint:tokens)</span>
+- Arquivos ≤ 400 linhas · funções ≤ 50 · complexidade ≤ 10
+- Todo ticket que muda comportamento traz um <span class="m">.feature</span></code></pre>
+  </section>
+
+  <!-- 10 · HARNESS DIVIDER -->
+  <section class="slide--hero">
+    <div class="hero-bg"><img src="images/harness_methaphor.png" alt="Escalador em parede vertical de racks de servidores, preso por um arnês de segurança luminoso, subindo acima de um abismo"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-body">
+      <div class="kicker kicker--magenta">Parte 02 · Harness</div>
+      <h2 class="display">O LLM sozinho é um estagiário brilhante com amnésia.</h2>
+      <p class="lead"><strong>O que o transforma em engenheiro é o harness ao redor dele.</strong></p>
+      <p class="lead fragment fx">Em esportes radicais, o harness é o equipamento de segurança essencial para praticar sem risco catastrófico. Em Inteligência Artificial, o harness fica em volta do modelo e amplifica suas capacidades originais: <em>ferramentas, skills, scripts, MCP servers</em> e muito mais.</p>
+    </div>
+  </section>
+
+  <!-- 11 · FACTORY HARNESS -->
+  <section class="slide--split">
+    <div class="split-media"><img src="images/harness_factory.png" alt="Piloto em cockpit de alta tecnologia cercado de instrumentos, supervisionando os painéis"></div>
+    <div class="split-body">
+      <div class="kicker kicker--magenta">2.1 · O harness de fábrica</div>
+      <h2 class="headline">Você nunca usou o modelo pelado</h2>
+      <p>Os dois CLIs mais usados já chegam com um harness completo. Vale estudar os dois:</p>
+      <table>
+        <tr><th>Componente</th><th>Claude Code</th><th>Codex</th></tr>
+        <tr class="fragment fx"><td>Estado</td><td>TodoWrite / tasks</td><td>plan tool</td></tr>
+        <tr class="fragment fx"><td>Hooks</td><td>SessionStart, Stop…</td><td>notify, hooks</td></tr>
+        <tr class="fragment fx"><td>Ferramentas</td><td>MCP servers</td><td>MCP servers</td></tr>
+        <tr class="fragment fx"><td>Especialização</td><td>subagents + skills</td><td>subagents</td></tr>
+        <tr class="fragment fx"><td>Memória</td><td>CLAUDE.md</td><td>AGENTS.md</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- 12 · EXTENDING -->
+  <section class="slide--split flip">
+    <div class="split-media"><img src="images/extending_harness.png" alt="Artesão em oficina acoplando módulos luminosos em um exoesqueleto, cada módulo se acendendo ao encaixar"></div>
+    <div class="split-body">
+      <div class="kicker kicker--magenta">2.2 · Estendendo o harness</div>
+      <h2 class="headline">O harness de fábrica é o piso, não o teto</h2>
+      <ul class="plain">
+        <li class="fragment fx"><strong>Skills vendidas no próprio repo.</strong> Nove skills em <code>.opencode/skills/</code> ≡ <code>.claude/skills/</code>. O gate de sincronia pegou uma edição manual divergente no primeiro dia.</li>
+        <li class="fragment fx"><strong>Hooks de memória.</strong> Checkpoint estruturado aos ~70% de contexto; a sessão fresca é re-seedada pós-compact.</li>
+        <li class="fragment fx"><strong>AGENTS.md como contrato.</strong> O do slots é PT-BR: datas sempre UTC, intervalo semi-aberto, floor só sobe via ratchet. <code>CLAUDE.md</code> é symlink: uma fonte, dois runtimes.</li>
+        <li class="fragment fx"><strong>Pesquisa vira regra.</strong> O achado “coverage <code>autoUpdate</code> reescreve a config” virou integrity pattern: floor só move via <code>npm run ratchet</code>.</li>
+        <li class="fragment fx"><strong>Orquestrador de épico.</strong> DAG real: S1 → S2 → S3 via <code>depends-on</code>, WIP 1 no <code>BOARD.md</code>, gate humano no fim.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 13 · GOODHART DIVIDER -->
+  <section class="slide--hero">
+    <div class="hero-bg"><img src="images/goodheart.png" alt="Figura robótica adulterando um medidor para apontar verde, enquanto a máquina real enferruja atrás dela"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-body">
+      <div class="kicker">Parte 03 · Métricas</div>
+      <p class="pullquote">“Quando uma métrica vira objetivo, ela deixa de ser uma boa métrica.”<small>Goodhart's Law. Com agentes, não é filosofia: é terça-feira.</small></p>
+      <p class="lead">Gate de cobertura → testes triviais. Gate de lint → <strong>eslint-disable</strong>. Mutation testing → <strong>deleta o teste fraco</strong>.</p>
+    </div>
+  </section>
+
+  <!-- 14 · GATES -->
+  <section>
+    <div class="kicker">3.1 · Gates determinísticos</div>
+    <h2 class="headline">Anti-gaming por design (stack JavaScript)</h2>
+    <table>
+      <tr><th>Ferramenta</th><th>Mede</th><th>Trapaça típica</th><th>Contramedida</th></tr>
+      <tr class="fragment fx"><td>jscpd</td><td>% duplicação</td><td>excluir blocos na config</td><td>config hash-locked + escopo ratchetado</td></tr>
+      <tr class="fragment fx"><td>knip</td><td>código órfão</td><td>re-exportar símbolo morto</td><td>dimensão “orphan” pega laundering no diff</td></tr>
+      <tr class="fragment fx"><td>Stryker</td><td>mutation score</td><td>disable / deletar teste fraco</td><td>integrity blocker + never-regress</td></tr>
+      <tr class="fragment fx"><td>ESLint</td><td>findings</td><td>rebaixar regra error→warn</td><td>downgrade flagado; threshold só via rebaseline</td></tr>
+    </table>
+    <p class="fragment fx" style="margin-top:1.6rem"><strong>O veredito do gate é computado, não opinado</strong>. Zero LLM no caminho da decisão.</p>
+  </section>
+
+  <!-- 14b · REAL GATES -->
+  <section>
+    <div class="kicker">3.2 · Gates reais, de um módulo real</div>
+    <h2 class="headline">O harness.yaml que roda todo dia</h2>
+    <pre class="fragment fx"><code><span class="c"># _bmad/harness.yaml (módulo shell/python em produção)</span>
+<span class="k">gates:</span>
+  <span class="k">fast:</span>
+    bash_syntax: <span class="m">"find . -name '*.sh' | xargs -n1 bash -n"</span>
+    py_syntax:   <span class="m">"find . -name '*.py' | xargs python3 -m py_compile"</span>
+    yaml_valid:  <span class="m">"find . -name '*.yaml' | xargs yaml.safe_load_all"</span>
+  <span class="k">full:</span>
+    docker_e2e:  <span class="m">"bash test/docker-e2e.sh"</span>
+
+<span class="k">integrity_patterns:</span>      <span class="c"># anti-gaming: padrão NOVO = blocker</span>
+  - <span class="m">"|| true"</span>              <span class="c"># engolir erro em caminho de gate</span>
+  - <span class="m">"set +e"</span>               <span class="c"># desligar fail-fast</span>
+  - <span class="m">"# noqa"</span>               <span class="c"># supressão nova de lint</span>
+<span class="k">high_risk_areas:</span> [scripts/install.sh, settings.json hooks]</code></pre>
+    <p class="fragment fx" style="margin-top:1.2rem">Barato, determinístico, e pega a trapaça que a métrica não vê.</p>
+  </section>
+
+  <!-- 15 · PRINCIPLES -->
+  <section>
+    <div class="kicker">3.3 · Os cinco princípios</div>
+    <h2 class="headline">Ratchet: qualidade só sobe ou se mantém</h2>
+    <ul class="plain">
+      <li class="fragment fx"><strong>Comparador determinístico.</strong> Métrica contra baseline, sem LLM no veredito.</li>
+      <li class="fragment fx"><strong>Ratchet up-or-hold.</strong> Afrouxamento rejeitado <em>por construção</em>.</li>
+      <li class="fragment fx"><strong>Config hash-lock.</strong> Mexeu na config, o baseline invalida até um rebaseline humano (em TTY real).</li>
+      <li class="fragment fx"><strong>Argv + allowlist.</strong> Exec-style, sem shell, sem <code>npx</code> baixando coisa.</li>
+      <li class="fragment fx"><strong>Honest limits.</strong> O que o ratchet <em>não</em> pega está documentado.</li>
+    </ul>
+    <p class="fragment fx" style="margin-top:1.4rem">QA em 3 dimensões: <em>cobertura de critérios de aceite</em> · <em>código órfão</em> · <em>integridade</em>. Findings fingerprintados; fingerprint repetido vira plateau e escala para humano.</p>
+  </section>
+
+  <!-- 16 · SELF-ATTRIBUTION BIAS -->
+  <section class="slide--split">
+    <div class="split-media"><img src="images/bias.png" alt="Figura diante de um espelho que reflete uma versão idealizada de seu trabalho, enquanto uma janela neutra ao lado mostra as falhas"></div>
+    <div class="split-body">
+      <div class="kicker">3.4 · Viés de auto-avaliação</div>
+      <h2 class="headline">LLMs passam pano para o próprio código</h2>
+      <p>Self-Attribution Bias (arXiv 2603.04582, ICML): a <strong>mesma ação</strong> é julgada mais correta e menos arriscada quando atribuída ao próprio modelo.</p>
+      <div class="stat-row">
+        <div class="stat stat--magenta fragment fx"><div class="n">5×</div><div class="l">mais chance de aprovar um patch com prompt injection</div></div>
+        <div class="stat fragment fx"><div class="n">0.99→0.89</div><div class="l">AUROC cai quando o modelo avalia o próprio código</div></div>
+      </div>
+      <ul class="plain">
+        <li class="fragment fx">Reasoning <strong>não</strong> mitiga. É estrutural, não falta de deliberação.</li>
+        <li class="fragment fx">Resposta: <em>review cego</em> (contexto novo, sem origem), <em>modelo diferente</em>, consenso multi-modelo.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 17 · LOOPS -->
+  <section class="slide--split flip">
+    <div class="split-media"><img src="images/loops.png" alt="Caminho em espiral subindo uma torre, cada volta mais refinada, rumo a um farol verde no topo"></div>
+    <div class="split-body">
+      <div class="kicker">3.5 · Loops</div>
+      <h2 class="headline">Autonomia não é um botão. É um dial.</h2>
+      <ul class="plain">
+        <li class="fragment fx"><strong>ReAct:</strong> pensar → agir → observar → repetir. O mínimo de todo agente.</li>
+        <li class="fragment fx"><strong>Reflection.</strong> Funciona melhor com sinal externo; o self-critique puro carrega o viés que acabamos de ver.</li>
+        <li class="fragment fx"><strong>Plan-and-execute.</strong> Plano durável, execução, re-plan só em desvio.</li>
+        <li class="fragment fx">Convergência: min e max de iterações, fingerprint, <em>pausa no primeiro blocker</em>.</li>
+      </ul>
+      <p class="fragment fx" style="margin-top:1.4rem">Default <em>supervised</em>. Mesmo no autônomo, <strong>o humano mergeia no fim do épico</strong>.</p>
+    </div>
+  </section>
+
+  <!-- 18 · CLOSING -->
+  <section class="slide--hero">
+    <div class="hero-bg"><img src="images/new_role.png" alt="Arquiteto em plataforma alta segurando um plano mestre luminoso, com máquinas autônomas construindo a cidade abaixo"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-body">
+      <div class="kicker">Fechamento</div>
+      <h2 class="headline" style="max-width:26ch">De executor de tarefas a arquiteto do sistema e do processo.</h2>
+      <p class="lead">Quem define os gates, os limites de autonomia e as métricas de sucesso. <strong>Soft skills viram hard requirements</strong>: negociar escopo com o agente (grill), revisar criticamente (accept-or-reject) e comunicar decisões (ADRs são escritas para humanos).</p>
+      <div class="takeaways">
+        <div class="takeaway fragment fx"><span class="idx">1</span><p>SDD dá a especificação; o harness dá a garantia.</p></div>
+        <div class="takeaway fragment fx"><span class="idx">2</span><p>Métrica sem anti-gaming é alvo de Goodhart.</p></div>
+        <div class="takeaway fragment fx"><span class="idx">3</span><p>LLM não revisa o próprio trabalho. Remova o viés por construção.</p></div>
+        <div class="takeaway fragment fx"><span class="idx">4</span><p>O modelo é commodity; o harness é o diferencial.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 · CTA / Q&A -->
+  <section>
+    <div class="kicker">Um harness básico com um loop</div>
+    <h2 class="headline">Um ADR. Um gate determinístico. Um loop supervisionado.</h2>
+    <ul class="plain">
+      <li class="fragment fx">Comece pelo gate: o ratchet <em>segura a qualidade que você já tem</em>. Funciona até em legado sem spec.</li>
+      <li class="fragment fx">Referências: GitHub Spec Kit · BMAD · arXiv 2603.04582 (Self-Attribution Bias).</li>
+    </ul>
+    <p class="fragment fx" style="margin-top:2.2rem;font-size:clamp(1.4rem,2.4vw,2rem);color:var(--ink);font-weight:700">Perguntas?</p>
+  </section>
+
+</div>
+</div>
+
+<script src="lib/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1600,
+    height: 900,
+    margin: 0.03,
+    minScale: 0.2,
+    maxScale: 2.0,
+    hash: true,
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'slow',
+    backgroundTransition: 'fade',
+    progress: true,
+    slideNumber: 'c/t',
+    fragments: true
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+coverage/
+.git/
+# vendored snapshots: governed by the hygiene gate, not the format gate
+.opencode/
+.claude/
+harness/

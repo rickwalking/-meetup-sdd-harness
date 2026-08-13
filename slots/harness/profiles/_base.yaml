@@ -1,0 +1,145 @@
+# _base — the ENGINE profile every stack profile extends.
+#
+# The harness split: this file carries the stack-AGNOSTIC engine blocks (tiers,
+# ratchet, loop, dimensions, a generic integrity_patterns baseline, external_review,
+# orchestration). Stack profiles (node-nest.yaml, ...) declare `extends: _base`
+# and add only their FACTS (gate commands, high_risk_areas, stack-specific
+# integrity_patterns). `harness init`/`upgrade-profile` deep-merge this file
+# with the stack profile (STACK WINS on conflicts) into the materialized
+# _bmad/harness.yaml — see scripts/harness/compose_profile.py. This file is NEVER
+# read directly by the loop skills; they read the composed project snapshot.
+
+profile: _base
+version: 1
+
+# Story sizing → how much ceremony the loop applies. Generic across stacks.
+tiers:
+  T0: { loop: false, gates: [fast] }            # trivial; one gate run, no loop
+  T1: { loop: true,  gates: [fast], qa: lite }  # hotfix
+  T2: { loop: true,  gates: [fast, full] }      # feature
+  T3: { loop: true,  gates: [fast, full] }      # epic
+
+# Tier → architect mode chain. The routing table
+# ships as DATA so a project can TUNE the chain in its snapshot `overrides`.
+# `chain` lists KNOWN architect modes only (plan, grill, research, validate,
+# skeptical, bugfix); `doctor` warns on any mode name it does not recognize
+# (route: well-formedness). The idea-mode workflow carries a BUILT-IN default
+# routing table IDENTICAL to these values, used whenever a materialized
+# `_bmad/harness.yaml` snapshot predates the `route:` key — no forced migration;
+# `upgrade-profile` offers the key via its normal reviewed diff.
+route:
+  T0: { chain: [], note: "skip ceremony — implement directly" }
+  T1: { chain: [bugfix], bugfix_when: root_cause_unclear, note: "bugfix only if root cause unclear; else straight to dev" }
+  T2: { chain: [plan, grill, research, validate], optional: [research], note: "plan → grill → optional research → validate" }
+  T3: { chain: [plan, grill, research, validate, skeptical], skeptical_when: high_risk, note: "plan → grill → research → validate → skeptical if high-risk" }
+
+# Generic QA judgment dimensions (no stack tooling). Mutation/security are opt-in.
+dimensions: [ac_coverage, orphan, integrity]
+
+# Generic anti-gaming baseline. Stack profiles REPLACE this whole list with their
+# stack-specific patterns (deep-merge replaces lists, never element-merges), so a
+# stack ships the FULL set it wants, not just additions.
+integrity_patterns:
+  - "nosonar"
+  - "istanbul ignore|c8 ignore|coverage:ignore"
+
+# Quality may only hold or rise. Loosening proposals are rejected by construction.
+ratchet:
+  direction: up-or-hold-only
+  reject_if: [threshold_decrease, new_suppression, gate_removed, ignore_added]
+
+# Local deterministic quality-ratchet substrate. This DATA ships NOW;
+# the architect-driven suggestion + activation flow that CONSUMES it fully lands
+# in Q3B (doctor --suggest-gates). A quality gate is a normal gates.* entry whose
+# command runs scripts/quality/run_tool.py (exec-style, allowlisted argv) then
+# scripts/quality/ratchet_check.py (the deterministic PASS/FAIL comparator — NO
+# LLM in the verdict path). See assets/quality-tool-catalog.yaml for the tool
+# allowlist + gaming vectors, and .opencode/skills/harness/SKILL.md for `doctor
+# --rebaseline` (the ONE human-gated escape hatch).
+quality_gates:
+  enabled: false                          # activated per-project in Q3B (suggest-gates)
+  catalog: assets/quality-tool-catalog.yaml
+  baseline: _bmad/quality-baseline.json   # COMMITTED signal (reviewed like code)
+  rebaseline_log: _bmad/rebaseline-log.md # COMMITTED append-only waiver ledger
+  extension: _bmad/quality-tools.yaml     # OPTIONAL project-local additions (Q3B; trust=project by PROVENANCE, never self-declared)
+  scratch_dir: _bmad-output/quality       # gitignored tool outputs + scope sidecars (run_tool.py --out default)
+  denominator_tolerance: 0.10             # scope-shrink tolerance (comparator default; legal range [0, 0.25])
+  down_waiver_decay_days: 90              # 2 down-waivers/metric in this window ⇒ gate hard-fails (exit 26); minimum 30
+  # Candidate catalog ids per stack, and AC-6 LANE PLACEMENT. Both are DATA that
+  # ships here so it survives a re-init; the suggest-gates/activation flow (Q3B)
+  # materializes them into real `gates.fast` / `gates.full` entries. Q3A ships NO
+  # gate entry, because a gate whose tool is not installed would fail doctor on
+  # day one — see workflow.md §Stryker dual-lane for what is wired vs deferred.
+  stack_tools:                            # CONSUME-IN-Q3B (suggest-gates input)
+    node-nest: [jscpd, stryker, eslint-quality, knip]
+    shell-module: [shellcheck, ruff]      # radon optional (lane: full)
+  lanes:                                  # CONSUME-IN-Q3B (gate materialization)
+    fast: [jscpd, eslint-quality, knip, stryker]   # stryker in fast = incremental, per-run opt-in (Q1 wizard)
+    full: [stryker, radon]                # stryker at DONE = default placement
+
+# Convergence safeguards for the dev-story wave loop. INHERITED by the
+# orchestrator (it does not duplicate them — see .opencode/skills/orchestrator/SKILL.md).
+loop:
+  min_iterations: 2
+  max_iterations: 5
+  pause_on_first_fail: true
+  escalate_on_repeat_finding: true
+  escalate_on_plateau: true
+
+# Bias-removal layers. Off by default to keep the engine generic; opt-in per
+# project. `enabled` is the SOLE opt-in switch and lives in the PROJECT snapshot
+# (never in reviewers.yaml).
+external_review:
+  enabled: false
+  use_in: [qa_final, kaizen]
+  mode: single                 # single | consensus
+  # `inherit` = resolve the reviewer list from the user-level
+  # ~/.config/slots-harness/reviewers.yaml (ordered) via scripts/lib/resolve_reviewers.py.
+  # Replace with an explicit list here to override per-project (replace, not merge).
+  reviewers: inherit
+  # opencode funded-route pin. The model comes from reviewers.yaml
+  # (opencode_model); this env var names the override a runner exports. Default is
+  # the FUNDED route opencode-go/glm-5.2 — do NOT use opencode/glm-5.2, the Zen
+  # route opencode resolves to WITHOUT -m, which dies with "Insufficient balance".
+  # NOTE: this key is CONSUMED by the P2/P5 runners (run_external_qa.sh,
+  # run_external_kaizen.sh, run_cold_critic.sh).
+  opencode_model_env: EXT_OPENCODE_MODEL
+  timeout_ms: 600000
+  fallback: blind_subagent
+  consensus:
+    panel:
+      - { reviewer: external, stance: against }
+      - { reviewer: external, stance: neutral }
+      - { reviewer: subagent, stance: for }
+    quorum: majority           # majority | unanimous | any_fail_blocks
+    tie_break: fail_safe
+    trigger: [high_risk, T3, on_demand]
+
+# Required-gate flag (skeptical S2). Gates live in the STACK profile
+# (e.g. node-nest.yaml), not here — _base ships NO gates block, so _base flags
+# NOTHING required by default (the shipped, minimal choice). A project OPTS IN by
+# marking a gate required in its snapshot `overrides`. Two accepted gate shapes:
+#
+#   gates:
+#     fast:
+#       lint: "npm run lint"                              # simple form: id -> command
+#       typecheck: { cmd: "npx tsc --noEmit", required: true }   # extended: mark required
+#
+# The orchestrator wizard CANNOT skip a `required: true` gate without an explicit
+# waiver whose text lands in the committed story Dev Agent Record; a DONE with a
+# required gate skipped and no committed waiver makes the loop REFUSE DONE. The
+# run-record validator (scripts/orchestrator/validate_run.py) enforces this
+# deterministically (a required-gate skip without waiver text is a distinct refusal).
+
+# Autonomous epic dev-loop configuration.
+# Shipped defaults; a project tightens/opts-in via `overrides` in its snapshot.
+orchestration:
+  autonomy_level: supervised     # supervised | autonomous
+  target_model: inherit          # or pin a model for dev subagents
+  qa_attempts_max: 5             # per story (mirrors loop.max_iterations)
+  qa_strictness: normal          # lite | normal | strict
+  checkpoint_every_stories: 3
+  checkpoint_every_minutes: 45
+  handoff_on_blocker: true
+  external_review_on: [T3, high_risk, qa_final]
+  pause_on_first_fail: true      # supervised default

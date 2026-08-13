@@ -1,0 +1,35 @@
+# slots — harness profile for this project (plain Node 22 ESM, no framework magic).
+#
+# THIN profile: `extends: _base` + stack-specific FACTS only. The engine
+# blocks (tiers, ratchet, loop, dimensions, external_review, orchestration) live
+# in profiles/_base.yaml and are deep-merged in at `harness init` time
+# (scripts/harness/compose_profile.py — STACK WINS on conflicts).
+
+extends: _base
+
+profile: slots
+version: 1
+
+# Deterministic gates. `fast` runs every iteration; `full` runs once before DONE.
+gates:
+  fast:
+    lint:      "npm run lint"
+    format:    "npm run format:check"
+    test:      "npm test"
+    integrity: "bash scripts/integrity-gate.sh"     # net-new anti-gaming patterns = blocker
+    quality:   "bash scripts/quality-gate.sh fast"  # jscpd + knip + eslint-quality vs baseline
+    scenarios: "bash scripts/scenario-gate.sh"      # every Cenário of a non-backlog story has a test
+  full:
+    gates:        "bash scripts/gates.sh"           # all of the fast lane + coverage floor + hygiene
+    quality_full: "bash scripts/quality-gate.sh full"  # adds stryker (mutation score)
+
+# Areas where consensus review is worth the cost.
+high_risk_areas: [domain/overlap (conflict algorithm), db schema changes]
+
+# Net-new patterns the integrity dimension treats as anti-gaming blockers
+# (REPLACES the _base list whole — this is the FULL stack-specific set).
+integrity_patterns:
+  - "eslint-disable"                          # net-new lint suppression
+  - "\\.skip\\(|\\.only\\(|xit\\(|xdescribe\\("   # skipped/focused tests
+  - "autoUpdate"                              # coverage floor moves ONLY via npm run ratchet
+  - "\"thresholds\":"                         # restructuring the coverage floor = reviewed-only
